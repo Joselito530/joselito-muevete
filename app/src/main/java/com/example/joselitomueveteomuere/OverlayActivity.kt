@@ -1,5 +1,7 @@
 package com.example.joselitomueveteomuere
 
+import android.app.NotificationManager
+import android.content.Context
 import android.os.Build
 import android.os.Bundle
 import android.view.WindowManager
@@ -23,10 +25,22 @@ class OverlayActivity : AppCompatActivity() {
         }
         setContentView(R.layout.activity_overlay)
         findViewById<TextView>(R.id.tvExercise).text = ExerciseManager.getCurrentExercise(this)
-        findViewById<Button>(R.id.btnDone).setOnClickListener { finish() }
+        findViewById<Button>(R.id.btnDone).setOnClickListener { pararAviso(); finish() }
         findViewById<Button>(R.id.btnSnooze).setOnClickListener {
+            pararAviso()
             AlarmScheduler.snooze(this)
             finish()
         }
+    }
+
+    private fun pararAviso() {
+        AlarmSound.stop()
+        (getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager)
+            .cancel(AlarmReceiver.NOTIFICATION_ID)
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        if (isFinishing) pararAviso()
     }
 }

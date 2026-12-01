@@ -2,6 +2,7 @@ package com.example.joselitomueveteomuere
 
 import android.Manifest
 import android.app.AlarmManager
+import android.app.NotificationManager
 import android.app.TimePickerDialog
 import android.content.Context
 import android.content.Intent
@@ -124,6 +125,11 @@ class MainActivity : AppCompatActivity() {
             updateToggleButton()
         }
 
+        findViewById<Button>(R.id.btnTest).setOnClickListener {
+            AlarmScheduler.testIn(this, 10)
+            Toast.makeText(this, "Suena en 10 s. Puedes bloquear el móvil para probarlo.", Toast.LENGTH_LONG).show()
+        }
+
         btnEditExercises.setOnClickListener {
             startActivity(Intent(this, ExerciseListActivity::class.java))
         }
@@ -219,6 +225,39 @@ class MainActivity : AppCompatActivity() {
                     .setPositiveButton("Abrir ajustes") { _, _ ->
                         startActivity(Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
                             Uri.parse("package:$packageName")))
+                    }
+                    .setNegativeButton("Ahora no", null).show()
+                return
+            }
+        }
+        pedirPermisosDeAviso()
+    }
+
+    private var pidioSuperposicion = false
+    private var pidioPantallaCompleta = false
+
+    /** Permisos necesarios para que el aviso salte con la app cerrada o el móvil bloqueado. */
+    private fun pedirPermisosDeAviso() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && !Settings.canDrawOverlays(this) && !pidioSuperposicion) {
+            pidioSuperposicion = true
+            AlertDialog.Builder(this)
+                .setTitle("Mostrar sobre otras apps")
+                .setMessage("Para que la pantalla de aviso aparezca aunque estés en otra app, activa \"Mostrar sobre otras apps\" para Joselito.")
+                .setPositiveButton("Abrir ajustes") { _, _ ->
+                    startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
+                }
+                .setNegativeButton("Ahora no", null).show()
+            return
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE && !pidioPantallaCompleta) {
+            val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            if (!nm.canUseFullScreenIntent()) {
+                pidioPantallaCompleta = true
+                AlertDialog.Builder(this)
+                    .setTitle("Avisos a pantalla completa")
+                    .setMessage("Permite las notificaciones a pantalla completa para que el aviso despierte el móvil bloqueado.")
+                    .setPositiveButton("Abrir ajustes") { _, _ ->
+                        startActivity(Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, Uri.parse("package:$packageName")))
                     }
                     .setNegativeButton("Ahora no", null).show()
             }
